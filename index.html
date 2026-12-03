@@ -17,19 +17,15 @@
         }
         h2 { margin-top: 0; }
 
-        /* Full-Page Vertical Split: Left (~72%) | Right (~28%) */
+        /* Full-Page Vertical Split: Left Sidebar (~28%) | Main Right Pane (~72%) */
         .page-split {
             display: flex;
             align-items: flex-start;
             gap: 28px;
-            max-width: 1600px;
+            max-width: 75vw;
             margin: 0 auto;
         }
-        .left-pane {
-            flex: 1 1 70%;
-            min-width: 0;
-        }
-        .right-pane {
+        .sidebar-pane {
             flex: 0 0 28%;
             min-width: 300px;
             max-width: 440px;
@@ -43,10 +39,14 @@
             border-radius: 6px;
             padding: 15px;
         }
+        .main-pane {
+            flex: 1 1 70%;
+            min-width: 0;
+        }
 
         @media (max-width: 920px) {
-            .page-split { flex-direction: column; }
-            .left-pane, .right-pane {
+            .page-split { flex-direction: column-reverse; }
+            .sidebar-pane, .main-pane {
                 flex: 1 1 100%;
                 width: 100%;
                 max-width: 100%;
@@ -79,7 +79,7 @@
         .duration { width: 115px; }
         .desc { flex: 1; min-width: 200px; }
 
-        /* Custom Reliable Autocomplete Dropdown */
+        /* Custom Autocomplete Dropdown */
         .ac-dropdown {
             position: absolute;
             top: calc(100% + 2px);
@@ -269,7 +269,7 @@
             font-size: 0.8em;
             cursor: pointer;
         }
-        .btn-mini:hover { background: #e2e6ea; }
+        .btn-mini:hover { background-color: #e2e6ea; }
         .btn-mini.pin-active {
             background: #fff3cd;
             border-color: #ffecb5;
@@ -305,8 +305,28 @@
 </head>
 <body>
     <div class="page-split">
-        <!-- LEFT PANE (~72%): Log Time + Console + View Previous Logs -->
-        <div class="left-pane">
+        <!-- LEFT PANE (~28%): Dedicated Independent Saved Tickets Column -->
+        <aside class="sidebar-pane">
+            <div class="tickets-header">
+                <h3>🎫 Saved Tickets (<span id="savedTicketsCount">0</span>)</h3>
+                <button class="btn-mini" onclick="loadSavedTickets()" title="Reload known_tickets.json from server">↻ Refresh</button>
+            </div>
+
+            <input type="text" id="ticketSearchInput" class="ticket-search" placeholder="Search by key, alias, or summary..." oninput="renderSavedTickets()">
+
+            <div class="manual-add-bar">
+                <input type="text" id="manualTicketKey" placeholder="Ticket (SCRUM-42)" oninput="forceUppercaseInput(this)">
+                <input type="text" id="manualTicketAlias" placeholder="Alias (optional)">
+                <button id="btnManualAdd" onclick="addTicketManually()">+ Fetch</button>
+            </div>
+
+            <div id="savedTicketsList">
+                <i style="color: #666; font-size: 0.9em;">Loading saved tickets...</i>
+            </div>
+        </aside>
+
+        <!-- RIGHT PANE (~72%): Log Time + Console + View Previous Logs -->
+        <div class="main-pane">
             <h2>Log Time</h2>
 
             <!-- General Scratchpad (Sticky Note) -->
@@ -314,7 +334,7 @@
                 <summary style="cursor: pointer; font-weight: bold; color: #856404; margin-bottom: 5px; user-select: none;">
                     📝 General Scratchpad
                 </summary>
-                <textarea id="stickyNotes" placeholder="Current tickets, who is doing what, etc. (This never deletes automatically...)" 
+                <textarea id="stickyNotes" placeholder="Current tickets, who is doing what, etc. (This stays saved in your browser...)" 
                 style="width: 100%; height: 100px; padding: 10px; background-color: #fff9c4; border: 1px solid #fbc02d; border-radius: 4px; font-family: sans-serif; resize: vertical; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); display: block;"></textarea>
             </details>
 
@@ -330,7 +350,8 @@
                 <!-- Rows will be injected here -->
             </div>
 
-            <button class="btn-add" onclick="addEntry()">+ Add Ticket</button>
+            <!-- Passes shouldFocus = true so new ticket ID input is focused immediately -->
+            <button class="btn-add" onclick="addEntry('', '', '', true)">+ Add Ticket</button>
 
             <textarea id="dailyNotes" placeholder="Daily notes (ignored by Jira script)..." rows="4" style="width: 100%; max-width: 650px; margin: 5px 0 15px 0; padding: 10px; display: block; font-family: sans-serif;"></textarea>
 
@@ -342,7 +363,7 @@
                 <pre id="logOutput" style="background: #333; color: #fff; padding: 10px; border-radius: 5px; max-height: 300px; overflow-y: auto; margin-top: 0; white-space: pre-wrap;"></pre>
             </div>
 
-            <!-- History Accordion (lives inside Left Pane so Right Sidebar never affects it) -->
+            <!-- History Accordion -->
             <details id="historyAccordion" style="margin-top: 40px; padding-top: 20px; border-top: 2px solid #eee;">
                 <summary style="cursor: pointer; font-weight: bold; font-size: 1.1em; color: #0052cc;">
                     📂 View Previous Logs
@@ -360,26 +381,6 @@
                 </div>
             </details>
         </div>
-
-        <!-- RIGHT PANE (~28%): Dedicated Independent Saved Tickets Column -->
-        <aside class="right-pane">
-            <div class="tickets-header">
-                <h3>🎫 Saved Tickets (<span id="savedTicketsCount">0</span>)</h3>
-                <button class="btn-mini" onclick="loadSavedTickets()" title="Refresh list">↻ Refresh</button>
-            </div>
-
-            <input type="text" id="ticketSearchInput" class="ticket-search" placeholder="Search by key, alias, or summary..." oninput="renderSavedTickets()">
-
-            <div class="manual-add-bar">
-                <input type="text" id="manualTicketKey" placeholder="Ticket (SCRUM-42)" oninput="forceUppercaseInput(this)">
-                <input type="text" id="manualTicketAlias" placeholder="Alias (optional)">
-                <button id="btnManualAdd" onclick="addTicketManually()">+ Fetch</button>
-            </div>
-
-            <div id="savedTicketsList">
-                <i style="color: #666; font-size: 0.9em;">Loading saved tickets...</i>
-            </div>
-        </aside>
     </div>
 
     <script>
@@ -394,7 +395,6 @@
                 .replace(/'/g, '&#39;');
         }
 
-        // Clean uppercase conversion without CSS text-transform bugs
         function forceUppercaseInput(inputEl) {
             const start = inputEl.selectionStart;
             const end = inputEl.selectionEnd;
@@ -419,7 +419,7 @@
                 document.getElementById('dateInput').value = data.date || '';
                 document.getElementById('dailyNotes').value = data.notes || '';
                 if (data.entries && data.entries.length > 0) {
-                    data.entries.forEach(e => addEntry(e.ticket, e.duration, e.desc));
+                    data.entries.forEach(e => addEntry(e.ticket, e.duration, e.desc, false));
                 } else {
                     addEntry();
                 }
@@ -438,7 +438,6 @@
                 }
             });
 
-            // Close any open autocomplete dropdown when clicking outside
             document.addEventListener('click', (e) => {
                 if (!e.target.closest('.ticket-wrapper')) {
                     closeAllAutocompletes();
@@ -455,7 +454,7 @@
         };
 
         // ==========================================
-        // CUSTOM RELIABLE TICKET AUTOCOMPLETE
+        // CUSTOM TICKET AUTOCOMPLETE
         // ==========================================
         function closeAllAutocompletes() {
             document.querySelectorAll('.ac-dropdown').forEach(d => {
@@ -469,7 +468,6 @@
             const dropdown = wrapper.querySelector('.ac-dropdown');
             const query = inputEl.value.trim().toLowerCase();
 
-            // Close other rows' dropdowns
             document.querySelectorAll('.ac-dropdown').forEach(d => {
                 if (d !== dropdown) d.style.display = 'none';
             });
@@ -485,7 +483,6 @@
                 (t.summary || '').toLowerCase().includes(query)
             ).slice(0, 10);
 
-            // Hide if the only match is already typed identically
             if (matches.length === 0 || (matches.length === 1 && matches[0].key === inputEl.value.trim())) {
                 dropdown.style.display = 'none';
                 return;
@@ -506,7 +503,6 @@
                     <span class="ac-summary">${escapeHtml(t.summary || '')}</span>
                 `;
 
-                // mousedown fires BEFORE input blur — guarantees 1st-click selection every time
                 item.addEventListener('mousedown', (e) => {
                     e.preventDefault();
                     selectAutocompleteTicket(inputEl, t.key);
@@ -568,7 +564,7 @@
         // ==========================================
         // TIME LOGGING FORM FUNCTIONS
         // ==========================================
-        function addEntry(ticket = '', duration = '', desc = '') {
+        function addEntry(ticket = '', duration = '', desc = '', shouldFocus = false) {
             const div = document.createElement('div');
             div.className = 'entry';
             div.innerHTML = `
@@ -587,6 +583,10 @@
             document.getElementById('entries').appendChild(div);
             saveState();
             calculateTotal();
+
+            if (shouldFocus) {
+                div.querySelector('.ticket').focus();
+            }
         }
 
         function useSavedTicket(ticketKey) {
@@ -597,7 +597,7 @@
                 emptyRow.querySelector('.duration').focus();
                 saveState();
             } else {
-                addEntry(ticketKey, '', '');
+                addEntry(ticketKey, '', '', false);
                 const updatedRows = document.querySelectorAll('.entry');
                 updatedRows[updatedRows.length - 1].querySelector('.duration').focus();
             }
@@ -691,7 +691,7 @@
                     document.getElementById('dateInput').valueAsDate = new Date();
                     document.getElementById('entries').innerHTML = '';
                     document.getElementById('dailyNotes').value = '';
-                    addEntry();
+                    addEntry('', '', '', true);
                     calculateTotal();
                     loadSavedTickets();
                     if (document.getElementById('historyAccordion').open) {
