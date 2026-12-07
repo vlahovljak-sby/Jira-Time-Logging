@@ -1,5 +1,7 @@
 :star2: **All credit goes to Benjamin Bajic for his initial time logging script.** :star2:
 
+:heavy_exclamation_mark: **Occasionally backup your _data_ folder** :heavy_exclamation_mark:
+
 # How to run the app
 
 Rename *.jira-env.example* to *.jira-env* and populate it with valid data. Run with `docker compose up --build -d`. Access the app via *localhost:5000*. Data is preserved when tab closes.
