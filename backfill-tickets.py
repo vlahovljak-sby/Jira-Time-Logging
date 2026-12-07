@@ -5,6 +5,7 @@ import json
 import base64
 import urllib.request
 from urllib.error import HTTPError, URLError
+from datetime import datetime
 
 # ==========================================
 # CONFIGURATION
@@ -56,12 +57,11 @@ discovered_tickets = {}  # { "SCRUM-42": "2026-11-28" }
 
 for filename in md_files:
     filepath = os.path.join(PREVIOUS_LOGS_DIR, filename)
-    file_date = filename[:-3]  # Strip '.md'
+    file_date = filename[:-3]
 
     with open(filepath, 'r', encoding='utf-8') as f:
         lines = f.readlines()
 
-    # Check if line 1 has an explicit YYYY-MM-DD date
     if lines:
         first_line = lines[0].strip()
         if re.match(r'^\d{4}-\d{2}-\d{2}$', first_line):
@@ -98,17 +98,28 @@ if os.path.isfile(KNOWN_TICKETS_PATH):
     except Exception as e:
         print(f"⚠️ Could not parse existing known_tickets.json ({e}). Starting fresh.")
 
+today_str = datetime.now().strftime("%Y-%m-%d")
 added_count = 0
 updated_count = 0
 failed_count = 0
 
+# Ensure any pre-existing tickets in known_tickets.json also have created_at populated
+for _, info in known_tickets.items():
+    if not info.get("created_at"):
+        info["created_at"] = today_str
+
 for ticket_key, last_used_date in sorted(discovered_tickets.items()):
     existing = known_tickets.get(ticket_key)
 
-    # Update last_used even if summary is already cached
     if existing and existing.get("summary"):
+        changed = False
+        if not existing.get("created_at"):
+            existing["created_at"] = today_str
+            changed = True
         if last_used_date > existing.get("last_used", ""):
             existing["last_used"] = last_used_date
+            changed = True
+        if changed:
             updated_count += 1
         print(f"⏭️  {ticket_key}: Already cached ('{existing['summary']}').")
         continue
@@ -124,6 +135,8 @@ for ticket_key, last_used_date in sorted(discovered_tickets.items()):
         if existing:
             existing["summary"] = summary
             existing["url"] = f"{jira_domain}/browse/{ticket_key}"
+            if not existing.get("created_at"):
+                existing["created_at"] = today_str
             existing["last_used"] = max(existing.get("last_used", ""), last_used_date)
             updated_count += 1
         else:
@@ -132,11 +145,12 @@ for ticket_key, last_used_date in sorted(discovered_tickets.items()):
                 "url": f"{jira_domain}/browse/{ticket_key}",
                 "alias": "",
                 "pinned": False,
+                "created_at": today_str,
                 "last_used": last_used_date
             }
             added_count += 1
 
-        print(f"✅ {ticket_key}: {summary}")
+        print(f"✅ {ticket_key}: {summary} (created_at={today_str})")
 
     except HTTPError as e:
         print(f"⚠️  {ticket_key}: Skipped (Jira HTTP {e.code})")

@@ -23,9 +23,6 @@ else:
 ENV_FILE = os.path.join(SCRIPT_DIR, '.jira-env')
 
 
-# ==========================================
-# HELPERS FOR KNOWN TICKETS CACHE
-# ==========================================
 def load_known_tickets():
     if os.path.isfile(KNOWN_TICKETS_PATH):
         try:
@@ -53,6 +50,7 @@ if not os.path.isfile(ENV_FILE):
     print("JIRA_DOMAIN=https://your-company.atlassian.net")
     print("JIRA_EMAIL=your-email@example.com")
     print("JIRA_API_TOKEN=your-api-token")
+    print("JIRA_BOARDS=Filter for Falcons SCRUM Board, Filter for Meteor SCRUM Board")
     sys.exit(1)
 
 with open(ENV_FILE, 'r', encoding='utf-8') as f:
@@ -206,6 +204,7 @@ print("🚀 Committing worklogs...")
 has_errors = False
 known_tickets = load_known_tickets()
 cache_updated = False
+today_str = datetime.now().strftime("%Y-%m-%d")
 
 for entry in worklog_entries:
     ticket = entry['ticket']
@@ -234,6 +233,7 @@ for entry in worklog_entries:
                         "url": f"{jira_domain}/browse/{ticket}",
                         "alias": "",
                         "pinned": False,
+                        "created_at": today_str,
                         "last_used": worklog_date
                     }
                     print(f"💾 Saved new ticket '{ticket}' to known tickets cache.")
@@ -241,6 +241,8 @@ for entry in worklog_entries:
                     if fetched_summaries.get(ticket):
                         known_tickets[ticket]["summary"] = fetched_summaries[ticket]
                     known_tickets[ticket]["url"] = f"{jira_domain}/browse/{ticket}"
+                    if not known_tickets[ticket].get("created_at"):
+                        known_tickets[ticket]["created_at"] = today_str
                     known_tickets[ticket]["last_used"] = max(
                         known_tickets[ticket].get("last_used", ""), worklog_date
                     )
