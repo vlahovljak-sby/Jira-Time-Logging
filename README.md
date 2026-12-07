@@ -8,16 +8,24 @@ Rename *.jira-env.example* to *.jira-env* and populate it with valid data. Run w
 
 # Capabilities
 
+### View Tickets For Current Sprint
+
+For every board specified in _.jira-env_, tickets are fetched for current sprint. You can filter by board, pin each ticket or give it alias.
+
+### View Saved Tickets
+
+All tickets previosuly logged by the application can be found here. You can retroactively add tickets to this list without logging them via the app. Each ticket can be pinned to the top, given alias to or removed from the list.
+
 ### General Scratchpad
 
-Write down most common tickets you're working and reviewing right now, write down what others are working on, or whatever you want. 
+Write down whatever you want
 
 > :information_source: Scratchpad content is preserved across all time logging submitions and exiting the tab/app  
 > :information_source: Scratchpad content is not sent to Jira  
 
 ### Time Logging
 
-Date is prefilled to today's date by default. Besides logging time on tickets, there's a textbox below the list of tickets where you can write down notes for that day.
+Ticket IDs can be autofilled by typing the ticket ID or alias given to the saved ticket/ticket in current sprint beforehand. Time format should be specified as Xh Ymin
 
 > :warning: For a certain date, you can log the time only once  
 
@@ -26,9 +34,17 @@ Date is prefilled to today's date by default. Besides logging time on tickets, t
 
 Once the data is filled, click the submit button and data will be sent to Jira. Result of the script execution will be shown below the submit button. 
 
+### Calculate Logged Time
+
+For a given time span, app can calculate logged time either based on local logs, or if a certain date is missing go to Jira to fetch the worklogs and sum them up.
+
 ### View Previous Logs
 
 You can view all the logs and the notes for previously logged days. You can either view the data for a specific day, or last 10 logs.
+
+### Clear Old Logs
+
+Since data can pile up after some time, you can remove all the data older than date you specify.
 
 ### Data Storage
 
