@@ -1,3 +1,4 @@
 JIRA_DOMAIN=https://walter-group.atlassian.net
 JIRA_EMAIL=surname@starbyte.com
 JIRA_API_TOKEN=
+JIRA_BOARDS=Filter for Falcons SCRUM Board, Filter for Meteor SCRUM Board
