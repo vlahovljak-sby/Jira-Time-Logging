@@ -1,157 +1,12 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <meta charset="UTF-8">
     <title>Jira Time Logger</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#0052cc">
     <style>
-        * { box-sizing: border-box; }
-        body {
-            font-family: sans-serif;
-            margin: 0;
-            padding: 20px 24px;
-            color: #222;
-            background: #ffffff;
-        }
-        h2 { margin-top: 0; }
-
-        /* Full-Page Vertical Split: Left Sidebar (~28%) | Main Right Pane (~72%) */
-        .page-split {
-            display: flex;
-            align-items: flex-start;
-            gap: 28px;
-            max-width: 1600px;
-            margin: 0 auto;
-        }
-        .sidebar-pane {
-            flex: 0 0 28%;
-            min-width: 320px;
-            max-width: 460px;
-            position: sticky;
-            top: 20px;
-            max-height: calc(100vh - 40px);
-            display: flex;
-            flex-direction: column;
-            background: #f8f9fa;
-            border: 1px solid #dee2e6;
-            border-radius: 6px;
-            padding: 14px;
-        }
-        .main-pane {
-            flex: 1 1 70%;
-            min-width: 0;
-        }
-
-        @media (max-width: 920px) {
-            .page-split { flex-direction: column-reverse; }
-            .sidebar-pane, .main-pane {
-                flex: 1 1 100%;
-                width: 100%;
-                max-width: 100%;
-                position: static;
-                max-height: none;
-            }
-        }
-
-        /* Time Entry Rows */
-        .entry {
-            margin-bottom: 10px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            align-items: center;
-        }
-        input[type="text"], input[type="date"] {
-            padding: 6px 8px;
-            border: 1px solid #ccc;
-            border-radius: 3px;
-            font-size: 0.92em;
-        }
-        .ticket-wrapper {
-            position: relative;
-            width: 150px;
-        }
-        .ticket {
-            width: 100%;
-        }
-        .duration { width: 115px; }
-        .desc { flex: 1; min-width: 200px; }
-
-        /* Custom Autocomplete Dropdown */
-        .ac-dropdown {
-            position: absolute;
-            top: calc(100% + 2px);
-            left: 0;
-            width: 440px;
-            max-height: 260px;
-            overflow-y: auto;
-            background: #fff;
-            border: 1px solid #0052cc;
-            border-radius: 4px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-            z-index: 1000;
-            display: none;
-        }
-        .ac-item {
-            padding: 7px 10px;
-            cursor: pointer;
-            border-bottom: 1px solid #f1f3f5;
-            line-height: 1.35;
-        }
-        .ac-item:last-child { border-bottom: none; }
-        .ac-item:hover, .ac-item.active {
-            background-color: #e9f2ff;
-        }
-        .ac-top-line {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 5px;
-        }
-        .ac-key {
-            font-weight: bold;
-            color: #0052cc;
-            font-size: 0.9em;
-        }
-        .ac-sprint-badge {
-            background: #deebff;
-            color: #0747a6;
-            font-size: 0.72em;
-            font-weight: bold;
-            padding: 1px 5px;
-            border-radius: 3px;
-        }
-        .ac-board-badge {
-            display: inline-block;
-            max-width: 190px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            font-size: 0.72em;
-            font-weight: 600;
-            padding: 1px 6px;
-            border-radius: 3px;
-            vertical-align: middle;
-        }
-        .ac-alias {
-            background: #fff3cd;
-            color: #664d03;
-            font-size: 0.75em;
-            padding: 1px 5px;
-            border-radius: 3px;
-        }
-        .ac-summary {
-            display: block;
-            color: #555;
-            font-size: 0.8em;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            margin-top: 2px;
-        }
-
+        body { font-family: sans-serif; padding: 20px; }
+        .entry { margin-bottom: 10px; }
+        input { padding: 5px; margin-right: 5px; }
         .delete-btn { 
             color: white; 
             background-color: #dc3545; 
@@ -161,18 +16,10 @@
             border-radius: 3px;
         }
         .delete-btn:hover { background-color: #c82333; }
-
-        #summary {
-            margin: 15px 0;
-            padding: 10px 14px;
-            background: #f8f9fa;
-            border: 1px solid #e9ecef;
-            display: inline-block;
-            border-radius: 5px;
-        }
-        progress { width: 300px; height: 18px; margin-top: 5px; }
-
-        /* Action Buttons */
+        #summary { margin: 15px 0; padding: 10px; background: #f8f9fa; display: inline-block; border-radius: 5px; }
+        progress { width: 300px; height: 20px; margin-top: 5px; }
+        
+        /* New Button Styles */
         .btn-add {
             background-color: #e9ecef;
             color: #495057;
@@ -180,16 +27,16 @@
             padding: 6px 12px;
             cursor: pointer;
             border-radius: 3px;
-            margin-bottom: 15px;
+            margin-bottom: 20px;
             font-size: 0.9em;
         }
         .btn-add:hover { background-color: #dde0e3; }
-
+        
         .btn-submit {
             background-color: #0052cc;
             color: white;
             border: none;
-            padding: 10px 22px;
+            padding: 10px 20px;
             cursor: pointer;
             border-radius: 4px;
             font-weight: bold;
@@ -197,33 +44,7 @@
         }
         .btn-submit:hover { background-color: #0043a6; }
         .btn-submit:disabled { background-color: #7a9ccf; cursor: not-allowed; }
-
-        .btn-secondary {
-            background-color: #0052cc;
-            color: white;
-            border: none;
-            padding: 7px 14px;
-            cursor: pointer;
-            border-radius: 4px;
-            font-weight: bold;
-            font-size: 0.9em;
-        }
-        .btn-secondary:hover { background-color: #0043a6; }
-        .btn-secondary:disabled { background-color: #7a9ccf; cursor: not-allowed; }
-
-        .btn-danger {
-            background-color: #dc3545;
-            color: white;
-            border: none;
-            padding: 7px 14px;
-            cursor: pointer;
-            border-radius: 4px;
-            font-weight: bold;
-            font-size: 0.9em;
-        }
-        .btn-danger:hover { background-color: #c82333; }
-        .btn-danger:disabled { background-color: #e48790; cursor: not-allowed; }
-
+        
         .btn-clear-console {
             background-color: #6c757d;
             color: white;
@@ -235,973 +56,111 @@
             margin-bottom: 5px;
         }
         .btn-clear-console:hover { background-color: #5a6268; }
-
-        /* Tool Sections (Range Calculator, History, Cleanup) */
-        .tool-accordion {
-            margin-top: 28px;
-            padding-top: 18px;
-            border-top: 2px solid #eee;
-        }
-        .tool-accordion > summary {
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 1.08em;
-            color: #0052cc;
-            user-select: none;
-        }
-        .tool-accordion.danger-accordion > summary {
-            color: #b02a37;
-        }
-        .tool-panel {
-            margin-top: 14px;
-            background: #f8f9fa;
-            border: 1px solid #dee2e6;
-            border-radius: 6px;
-            padding: 14px 16px;
-            max-width: 780px;
-        }
-        .range-controls {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            align-items: center;
-        }
-        .preset-group {
-            display: inline-flex;
-            gap: 5px;
-        }
-        .summary-result-card {
-            margin-top: 14px;
-            background: #ffffff;
-            border: 1px solid #dfe1e6;
-            border-left: 4px solid #0052cc;
-            border-radius: 4px;
-            padding: 12px 14px;
-        }
-        .source-badge {
-            display: inline-block;
-            font-size: 0.76em;
-            font-weight: bold;
-            padding: 2px 7px;
-            border-radius: 10px;
-            margin-left: 8px;
-            vertical-align: middle;
-        }
-        .source-local { background: #dcfce7; color: #166534; }
-        .source-jira { background: #deebff; color: #0747a6; }
-        .source-hybrid { background: #fef3c7; color: #92400e; }
-
-        .breakdown-grid {
-            margin-top: 10px;
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-            gap: 6px;
-            font-size: 0.85em;
-        }
-        .breakdown-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: #f8f9fa;
-            border: 1px solid #e9ecef;
-            border-radius: 3px;
-            padding: 5px 8px;
-        }
-        .cleanup-options {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 16px;
-            margin: 12px 0;
-            font-size: 0.9em;
-        }
-        .cleanup-options label {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            cursor: pointer;
-        }
-
-        /* Sidebar Tabs & Controls */
-        .sidebar-top-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 10px;
-            flex-shrink: 0;
-        }
-        .tab-group {
-            display: flex;
-            background: #e9ecef;
-            border-radius: 5px;
-            padding: 3px;
-            gap: 3px;
-            flex: 1;
-        }
-        .tab-btn {
-            flex: 1;
-            border: none;
-            background: transparent;
-            color: #495057;
-            padding: 6px 8px;
-            font-size: 0.85em;
-            font-weight: bold;
-            border-radius: 4px;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-        .tab-btn:hover { color: #0052cc; }
-        .tab-btn.active {
-            background: #ffffff;
-            color: #0052cc;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-        }
-
-        .btn-sync-action {
-            border: 1px solid #0052cc;
-            background: #0052cc;
-            color: #ffffff;
-            border-radius: 4px;
-            padding: 6px 10px;
-            font-size: 0.8em;
-            font-weight: bold;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-        .btn-sync-action:hover { background: #0043a6; }
-        .btn-sync-action:disabled { background: #7a9ccf; border-color: #7a9ccf; cursor: not-allowed; }
-
-        .ticket-search {
-            width: 100%;
-            margin-bottom: 8px;
-            padding: 7px;
-            flex-shrink: 0;
-        }
-
-        /* Quick-Filter Board Chips */
-        .board-filter-bar {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 5px;
-            margin-bottom: 10px;
-            flex-shrink: 0;
-        }
-        .board-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            max-width: 100%;
-            border: 1px solid #ced4da;
-            background: #ffffff;
-            color: #343a40;
-            border-radius: 14px;
-            padding: 3px 9px;
-            font-size: 0.76em;
-            cursor: pointer;
-            transition: background 0.12s, border-color 0.12s;
-        }
-        .board-chip:hover {
-            background: #eef3fb;
-            border-color: #b6c8e8;
-        }
-        .board-chip.active {
-            background: #0052cc;
-            border-color: #0052cc;
-            color: #ffffff;
-            font-weight: 600;
-        }
-        .board-chip-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-        .board-chip.active .board-chip-dot {
-            box-shadow: 0 0 0 1.5px #ffffff;
-        }
-        .board-chip-label {
-            max-width: 210px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .board-chip-count {
-            opacity: 0.82;
-            flex-shrink: 0;
-            font-size: 0.95em;
-        }
-
-        .manual-add-bar {
-            display: flex;
-            gap: 5px;
-            margin-bottom: 12px;
-            flex-shrink: 0;
-        }
-        .manual-add-bar input { flex: 1; min-width: 0; font-size: 0.83em; }
-        .manual-add-bar button {
-            background: #0052cc;
-            color: #fff;
-            border: none;
-            border-radius: 3px;
-            padding: 6px 10px;
-            cursor: pointer;
-            font-size: 0.83em;
-            white-space: nowrap;
-        }
-        .manual-add-bar button:hover { background: #0043a6; }
-        .manual-add-bar button:disabled { background: #7a9ccf; cursor: not-allowed; }
-
-        #sidebarTicketsList {
-            flex: 1 1 auto;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            padding-right: 3px;
-        }
-        .ticket-card {
-            background: #ffffff;
-            border: 1px solid #dfe1e6;
-            border-left: 4px solid #adb5bd;
-            border-radius: 4px;
-            padding: 8px 10px;
-            font-size: 0.88em;
-            flex-shrink: 0;
-        }
-        .ticket-card.sprint-card {
-            border-left-color: #0052cc;
-        }
-        .ticket-card.pinned {
-            border-left-color: #ffab00 !important;
-            background: #fffdf5;
-        }
-        .ticket-card-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 6px;
-            margin-bottom: 4px;
-        }
-        .ticket-key-link {
-            font-weight: bold;
-            color: #0052cc;
-            text-decoration: none;
-            white-space: nowrap;
-        }
-        .ticket-key-link:hover { text-decoration: underline; }
-        .ticket-created-meta {
-            color: #868e96;
-            font-size: 0.75em;
-            margin-left: 6px;
-            font-weight: normal;
-        }
-
-        .ticket-boards-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px;
-            margin-bottom: 5px;
-        }
-        .ticket-board-pill {
-            display: inline-block;
-            max-width: 100%;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            font-size: 0.74em;
-            font-weight: 600;
-            padding: 2px 7px;
-            border-radius: 3px;
-            line-height: 1.3;
-        }
-
-        .ticket-actions {
-            display: flex;
-            gap: 4px;
-            align-items: center;
-            flex-shrink: 0;
-        }
-        .btn-mini {
-            border: 1px solid #ced4da;
-            background: #f1f3f5;
-            color: #333;
-            border-radius: 3px;
-            padding: 2px 7px;
-            font-size: 0.8em;
-            cursor: pointer;
-        }
-        .btn-mini:hover { background: #e2e6ea; }
-        .btn-mini.pin-active {
-            background: #fff3cd;
-            border-color: #ffecb5;
-        }
-        .btn-mini.btn-del {
-            color: #dc3545;
-            border-color: #f5c2c7;
-            background: #fff5f5;
-        }
-        .btn-mini.btn-del:hover { background: #f8d7da; }
-
-        .ticket-summary-text {
-            color: #495057;
-            font-size: 0.86em;
-            margin-bottom: 6px;
-            word-break: break-word;
-        }
-        .ticket-alias-input {
-            width: 100%;
-            font-size: 0.82em;
-            padding: 4px 6px;
-            border: 1px dashed #ced4da;
-            background: transparent;
-            color: #333;
-        }
-        .ticket-alias-input:focus {
-            border-style: solid;
-            border-color: #0052cc;
-            background: #fff;
-            outline: none;
-        }
     </style>
 </head>
 <body>
-    <div class="page-split">
-        <!-- LEFT PANE (~28%): Segmented Sprint & Saved Tickets Column -->
-        <aside class="sidebar-pane">
-            <div class="sidebar-top-bar">
-                <div class="tab-group">
-                    <button id="tabBtnSprint" class="tab-btn active" onclick="switchSidebarTab('sprint')">
-                        🏃 Sprint (<span id="sprintTicketsCount">0</span>)
-                    </button>
-                    <button id="tabBtnSaved" class="tab-btn" onclick="switchSidebarTab('saved')">
-                        🎫 Saved (<span id="savedTicketsCount">0</span>)
-                    </button>
-                </div>
-                <button id="btnHeaderAction" class="btn-sync-action" onclick="handleHeaderAction()" title="Fetch open sprint tickets from Jira">
-                    ↻ Sync Sprint
-                </button>
-            </div>
+    <h2>Log Time</h2>
+    <!-- General Scratchpad (Sticky Note) -->
+    <details style="margin-bottom: 20px; max-width: 522px;">
+        <summary open style="cursor: pointer; font-weight: bold; color: #856404; margin-bottom: 5px; user-select: none;">
+            📝 General Scratchpad
+        </summary>
+        <textarea id="stickyNotes" placeholder="Current tickets, who is doing what, etc. (This never deletes automatically...)" 
+        style="width: 100%; box-sizing: border-box; height: 100px; padding: 10px; background-color: #fff9c4; border: 1px solid #fbc02d; border-radius: 4px; font-family: sans-serif; resize: vertical; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); display: block;"></textarea>
+    </details>
+    <br>
+    <label>Date: </label>
+    <input type="date" id="dateInput"><br>
 
-            <input type="text" id="ticketSearchInput" class="ticket-search" placeholder="Search by key, alias, board, or summary..." oninput="renderActiveTabTickets()">
-
-            <!-- Quick-Filter Chips by Board (Sprint tab only) -->
-            <div id="boardFilterBar" class="board-filter-bar" style="display: none;"></div>
-
-            <!-- Manual Ticket Fetch (Saved tab only) -->
-            <div id="manualAddBar" class="manual-add-bar" style="display: none;">
-                <input type="text" id="manualTicketKey" placeholder="Ticket (SCRUM-42)" oninput="forceUppercaseInput(this)">
-                <input type="text" id="manualTicketAlias" placeholder="Alias (optional)">
-                <button id="btnManualAdd" onclick="addTicketManually()">+ Fetch</button>
-            </div>
-
-            <div id="sidebarTicketsList">
-                <i style="color: #666; font-size: 0.9em;">Loading tickets...</i>
-            </div>
-        </aside>
-
-        <!-- RIGHT PANE (~72%): Log Time + Range Summary + History + Cleanup -->
-        <div class="main-pane">
-            <h2>Log Time</h2>
-
-            <!-- General Scratchpad (Sticky Note) -->
-            <details open style="margin-bottom: 20px; max-width: 650px;">
-                <summary style="cursor: pointer; font-weight: bold; color: #856404; margin-bottom: 5px; user-select: none;">
-                    📝 General Scratchpad
-                </summary>
-                <textarea id="stickyNotes" placeholder="Current tickets, who is doing what, etc. (This stays saved in your browser...)" 
-                style="width: 100%; height: 100px; padding: 10px; background-color: #fff9c4; border: 1px solid #fbc02d; border-radius: 4px; font-family: sans-serif; resize: vertical; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); display: block;"></textarea>
-            </details>
-
-            <label>Date: </label>
-            <input type="date" id="dateInput"><br>
-
-            <div id="summary">
-                <strong id="totalTimeText">Total logged: 0m / 8h</strong><br>
-                <progress id="timeProgress" max="480" value="0"></progress>
-            </div>
-
-            <div id="entries">
-                <!-- Rows will be injected here -->
-            </div>
-
-            <button class="btn-add" onclick="addEntry('', '', '', true)">+ Add Ticket</button>
-
-            <textarea id="dailyNotes" placeholder="Daily notes (ignored by Jira script)..." rows="4" style="width: 100%; max-width: 650px; margin: 5px 0 15px 0; padding: 10px; display: block; font-family: sans-serif;"></textarea>
-
-            <button class="btn-submit" onclick="submitData()">Submit</button>
-
-            <!-- Script Logs Output -->
-            <div id="logContainer" style="display: none; margin-top: 20px;">
-                <button class="btn-clear-console" onclick="document.getElementById('logContainer').style.display='none'">Clear Console</button>
-                <pre id="logOutput" style="background: #333; color: #fff; padding: 10px; border-radius: 5px; max-height: 300px; overflow-y: auto; margin-top: 0; white-space: pre-wrap;"></pre>
-            </div>
-
-            <!-- 1. Date Range Time Summary (Local First, Jira Fallback) -->
-            <details id="rangeSummaryAccordion" class="tool-accordion">
-                <summary>📊 Calculate Logged Time (Date Range)</summary>
-                <div class="tool-panel">
-                    <div class="range-controls">
-                        <label>From: <input type="date" id="rangeFromDate"></label>
-                        <label>To: <input type="date" id="rangeToDate"></label>
-                        <button id="btnCalcRange" class="btn-secondary" onclick="calculateDateRangeSummary()">Calculate Total</button>
-                        <div class="preset-group">
-                            <button type="button" class="btn-mini" onclick="setRangePreset('week')">This Week</button>
-                            <button type="button" class="btn-mini" onclick="setRangePreset('month')">This Month</button>
-                            <button type="button" class="btn-mini" onclick="setRangePreset('prev_month')">Last Month</button>
-                        </div>
-                    </div>
-                    <small style="display: block; color: #666; margin-top: 6px;">
-                        Sums local markdown logs when present and automatically queries Jira worklogs for any missing dates.
-                    </small>
-                    <div id="rangeSummaryResult"></div>
-                </div>
-            </details>
-
-            <!-- 2. View Previous Logs -->
-            <details id="historyAccordion" class="tool-accordion">
-                <summary>📂 View Previous Logs</summary>
-                <div style="margin-top: 15px; margin-bottom: 15px;">
-                    <label>Search by Date: </label>
-                    <input type="date" id="searchHistoryDate" onchange="loadHistory()">
-                    <button class="btn-mini" onclick="document.getElementById('searchHistoryDate').value=''; loadHistory()">Clear</button>
-                    <small style="color: #666; margin-left: 10px;">(Leave empty to see last 12)</small>
-                </div>
-                <div id="historyResults">
-                    <!-- Logs will be injected here -->
-                </div>
-            </details>
-
-            <!-- 3. Clear Old Logs & Saved Tickets -->
-            <details id="cleanupAccordion" class="tool-accordion danger-accordion">
-                <summary>🧹 Clear Old Logs &amp; Saved Tickets</summary>
-                <div class="tool-panel">
-                    <div class="range-controls">
-                        <label>Delete data older than: <input type="date" id="cleanupCutoffDate"></label>
-                        <button id="btnRunCleanup" class="btn-danger" onclick="runDataCleanup()">Delete Old Data</button>
-                    </div>
-                    <div class="cleanup-options">
-                        <label><input type="checkbox" id="chkClearLogs" checked> Local previous logs (<code>.md</code>)</label>
-                        <label><input type="checkbox" id="chkClearTickets" checked> Saved tickets (by creation date)</label>
-                        <label><input type="checkbox" id="chkKeepPinned" checked> Keep pinned saved tickets</label>
-                    </div>
-                    <small style="display: block; color: #666;">
-                        Removes entries strictly before the selected date (<code>date &lt; cutoff</code>). Jira cloud worklogs are never deleted.
-                    </small>
-                    <div id="cleanupResult" style="margin-top: 10px; font-size: 0.9em;"></div>
-                </div>
-            </details>
-        </div>
+    <div id="summary">
+        <strong id="totalTimeText">Total logged: 0m / 8h</strong><br>
+        <!-- 480 minutes = 8 hours -->
+        <progress id="timeProgress" max="480" value="0"></progress>
     </div>
 
+    <div id="entries">
+        <!-- Rows will be injected here -->
+    </div>
+    
+    <!-- Moved Add Ticket Button directly under the entries list -->
+    <button class="btn-add" onclick="addEntry()">+ Add Ticket</button>
+    
+    <textarea id="dailyNotes" placeholder="Daily notes (ignored by Jira script)..." rows="4" style="width: 100%; max-width: 500px; margin: 15px 0; padding: 10px; display: block; font-family: sans-serif;"></textarea>
+    
+    <!-- Styled Submit Button -->
+    <button class="btn-submit" onclick="submitData()">Submit</button>
+    
+    <!-- Added to show script logs -->
+    <div id="logContainer" style="display: none; margin-top: 20px;">
+        <button class="btn-clear-console" onclick="document.getElementById('logContainer').style.display='none'">Clear Console</button>
+        <pre id="logOutput" style="background: #333; color: #fff; padding: 10px; border-radius: 5px; max-height: 300px; overflow-y: auto; margin-top: 0;"></pre>
+    </div>
+    
+    <details id="historyAccordion" style="margin-top: 40px; padding-top: 20px; border-top: 2px solid #eee;">
+        <summary style="cursor: pointer; font-weight: bold; font-size: 1.1em; color: #0052cc;">
+            📂 View Previous Logs
+        </summary>
+        
+        <div style="margin-top: 15px; margin-bottom: 15px;">
+            <label>Search by Date: </label>
+            <input type="date" id="searchHistoryDate" onchange="loadHistory()">
+            <button onclick="document.getElementById('searchHistoryDate').value=''; loadHistory()">Clear</button>
+            <small style="color: #666; margin-left: 10px;">(Leave empty to see last 10)</small>
+        </div>
+        
+        <div id="historyResults">
+            <!-- Logs will be injected here -->
+        </div>
+    </details>
+
     <script>
-        let allSprintTickets = [];
-        let configuredBoards = [];
-        let activeBoardFilter = 'ALL';
-        let allSavedTickets = [];
-        let activeSidebarTab = 'sprint';
-
-        const BOARD_PALETTE = [
-            { bg: '#e0f2fe', text: '#0369a1', border: '#0284c7' },
-            { bg: '#f3e8ff', text: '#6b21a8', border: '#9333ea' },
-            { bg: '#dcfce7', text: '#166534', border: '#16a34a' },
-            { bg: '#ffedd5', text: '#9a3412', border: '#ea580c' },
-            { bg: '#fce7f3', text: '#9d174d', border: '#db2777' },
-            { bg: '#e0e7ff', text: '#3730a3', border: '#4f46e5' }
-        ];
-
-        function getBoardStyle(boardName) {
-            const idx = configuredBoards.indexOf(boardName);
-            if (idx >= 0) {
-                return BOARD_PALETTE[idx % BOARD_PALETTE.length];
-            }
-            let hash = 0;
-            const str = String(boardName || '');
-            for (let i = 0; i < str.length; i++) {
-                hash = ((hash << 5) - hash) + str.charCodeAt(i);
-                hash |= 0;
-            }
-            return BOARD_PALETTE[Math.abs(hash) % BOARD_PALETTE.length];
-        }
-
-        function escapeHtml(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function toIsoDateString(d) {
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        }
-
-        function forceUppercaseInput(inputEl) {
-            const start = inputEl.selectionStart;
-            const end = inputEl.selectionEnd;
-            const upper = inputEl.value.toUpperCase();
-            if (inputEl.value !== upper) {
-                inputEl.value = upper;
-                inputEl.setSelectionRange(start, end);
-            }
-        }
-
+        // Load state from localStorage on startup
         window.onload = function() {
             const stickyBox = document.getElementById('stickyNotes');
             stickyBox.value = localStorage.getItem('jiraStickyNotes') || '';
 
+            // Auto-save sticky notes on every single keystroke
             stickyBox.addEventListener('input', function() {
                 localStorage.setItem('jiraStickyNotes', this.value);
             });
-
-            const savedTabPref = localStorage.getItem('jiraSidebarTab');
-            if (savedTabPref === 'saved' || savedTabPref === 'sprint') {
-                activeSidebarTab = savedTabPref;
-            }
-
-            const savedBoardFilter = localStorage.getItem('jiraActiveBoardFilter');
-            if (savedBoardFilter) {
-                activeBoardFilter = savedBoardFilter;
-            }
-
             const savedData = localStorage.getItem('jiraTimeState');
             if (savedData) {
                 const data = JSON.parse(savedData);
                 document.getElementById('dateInput').value = data.date || '';
-                document.getElementById('dailyNotes').value = data.notes || '';
+                document.getElementById('dailyNotes').value = data.notes || ''; // Load notes
                 if (data.entries && data.entries.length > 0) {
-                    data.entries.forEach(e => addEntry(e.ticket, e.duration, e.desc, false));
+                    data.entries.forEach(e => addEntry(e.ticket, e.duration, e.desc));
                 } else {
                     addEntry();
                 }
             } else {
                 addEntry();
             }
-
-            document.addEventListener('input', (e) => {
-                if (
-                    e.target.closest('#entries') ||
-                    e.target.id === 'dateInput' ||
-                    e.target.id === 'dailyNotes'
-                ) {
-                    saveState();
-                    calculateTotal();
-                }
+            // Auto-save and auto-calculate on any input change
+            document.addEventListener('input', () => {
+                saveState();
+                calculateTotal();
             });
-
-            document.addEventListener('click', (e) => {
-                if (!e.target.closest('.ticket-wrapper')) {
-                    closeAllAutocompletes();
-                }
-            });
-
-            calculateTotal();
-
+            calculateTotal(); // Calculate initial load
+            
+            // If date is empty from localStorage, set to today
             if (!document.getElementById('dateInput').value) {
                 document.getElementById('dateInput').valueAsDate = new Date();
             }
-
-            // Initialize default dates for Range Summary (current month) & Cleanup (30 days ago)
-            setRangePreset('month', false);
-            const thirtyDaysAgo = new Date();
-            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-            document.getElementById('cleanupCutoffDate').value = toIsoDateString(thirtyDaysAgo);
-
-            updateSidebarHeaderUI();
-            Promise.all([loadSprintTickets(), loadSavedTickets()]);
-        };
-
-        // ==========================================
-        // DATE-RANGE TIME SUMMARY
-        // ==========================================
-        function setRangePreset(mode, autoRun = false) {
-            const now = new Date();
-            let start, end;
-
-            if (mode === 'week') {
-                const day = now.getDay();
-                const diffToMonday = (day === 0 ? -6 : 1 - day);
-                start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
-                end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            } else if (mode === 'prev_month') {
-                start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-                end = new Date(now.getFullYear(), now.getMonth(), 0);
-            } else {
-                start = new Date(now.getFullYear(), now.getMonth(), 1);
-                end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            }
-
-            document.getElementById('rangeFromDate').value = toIsoDateString(start);
-            document.getElementById('rangeToDate').value = toIsoDateString(end);
-
-            if (autoRun) {
-                calculateDateRangeSummary();
-            }
         }
 
-        async function calculateDateRangeSummary() {
-            const fromDate = document.getElementById('rangeFromDate').value;
-            const toDate = document.getElementById('rangeToDate').value;
-            const btn = document.getElementById('btnCalcRange');
-            const out = document.getElementById('rangeSummaryResult');
-
-            if (!fromDate || !toDate) {
-                alert("Please select both From and To dates.");
-                return;
-            }
-            if (fromDate > toDate) {
-                alert("'From' date cannot be after 'To' date.");
-                return;
-            }
-
-            btn.disabled = true;
-            btn.innerText = "Calculating...";
-            out.innerHTML = '<p style="color:#666; font-size:0.9em; margin-top:10px;"><i>Checking local logs &amp; Jira worklogs...</i></p>';
-
-            try {
-                const resp = await fetch(`/time-summary?from=${encodeURIComponent(fromDate)}&to=${encodeURIComponent(toDate)}`);
-                const data = await resp.json();
-
-                if (!resp.ok) {
-                    out.innerHTML = `<p style="color:#dc3545; margin-top:10px;">❌ ${escapeHtml(data.error || 'Failed to calculate summary.')}</p>`;
-                    return;
-                }
-
-                let badgeClass = 'source-local';
-                let badgeLabel = '100% Local Files';
-                if (data.source === 'jira') {
-                    badgeClass = 'source-jira';
-                    badgeLabel = 'Jira API';
-                } else if (data.source === 'hybrid') {
-                    badgeClass = 'source-hybrid';
-                    badgeLabel = `Local (${data.local_formatted}) + Jira (${data.jira_formatted})`;
-                }
-
-                const breakdownRows = (data.breakdown || []).map(item => {
-                    const srcTag = item.source === 'local'
-                        ? '<span class="source-badge source-local" style="margin-left:4px;">Local</span>'
-                        : '<span class="source-badge source-jira" style="margin-left:4px;">Jira</span>';
-                    return `
-                        <div class="breakdown-row">
-                            <span>${escapeHtml(item.date)} ${srcTag}</span>
-                            <strong>${escapeHtml(item.formatted)}</strong>
-                        </div>
-                    `;
-                }).join('');
-
-                const breakdownHtml = breakdownRows
-                    ? `<details style="margin-top: 10px;">
-                           <summary style="cursor:pointer; font-size:0.88em; color:#0052cc; user-select:none;">
-                               View daily breakdown (${data.days_with_time} active day${data.days_with_time === 1 ? '' : 's'})
-                           </summary>
-                           <div class="breakdown-grid">${breakdownRows}</div>
-                       </details>`
-                    : `<div style="margin-top:8px; color:#666; font-size:0.88em;">No logged hours found in this range.</div>`;
-
-                out.innerHTML = `
-                    <div class="summary-result-card">
-                        <div style="font-size: 1.15em;">
-                            Total Logged: <strong>${escapeHtml(data.total_formatted)}</strong>
-                            <span style="color:#666; font-size:0.88em;">(${escapeHtml(data.total_decimal_hours)}h)</span>
-                            <span class="source-badge ${badgeClass}">${escapeHtml(badgeLabel)}</span>
-                        </div>
-                        ${breakdownHtml}
-                    </div>
-                `;
-            } catch (err) {
-                out.innerHTML = '<p style="color:#dc3545; margin-top:10px;">❌ Server error while calculating time summary.</p>';
-            } finally {
-                btn.disabled = false;
-                btn.innerText = "Calculate Total";
-            }
-        }
-
-        // ==========================================
-        // CLEANUP OLD LOGS & SAVED TICKETS
-        // ==========================================
-        async function runDataCleanup() {
-            const cutoff = document.getElementById('cleanupCutoffDate').value;
-            const clearLogs = document.getElementById('chkClearLogs').checked;
-            const clearTickets = document.getElementById('chkClearTickets').checked;
-            const keepPinned = document.getElementById('chkKeepPinned').checked;
-            const resultDiv = document.getElementById('cleanupResult');
-            const btn = document.getElementById('btnRunCleanup');
-
-            if (!cutoff) {
-                alert("Please select a cutoff date.");
-                return;
-            }
-            if (!clearLogs && !clearTickets) {
-                alert("Select at least one target to clean up (logs or saved tickets).");
-                return;
-            }
-
-            const targets = [];
-            if (clearLogs) targets.push("local .md logs");
-            if (clearTickets) targets.push(keepPinned ? "unpinned saved tickets" : "ALL saved tickets (including pinned)");
-
-            if (!confirm(`Permanently delete ${targets.join(' and ')} created strictly before ${cutoff}?`)) {
-                return;
-            }
-
-            btn.disabled = true;
-            btn.innerText = "Deleting...";
-            resultDiv.innerHTML = '';
-
-            try {
-                const resp = await fetch('/cleanup', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        before_date: cutoff,
-                        clear_logs: clearLogs,
-                        clear_tickets: clearTickets,
-                        keep_pinned: keepPinned
-                    })
-                });
-                const data = await resp.json();
-
-                if (!resp.ok) {
-                    resultDiv.innerHTML = `<span style="color:#dc3545;">❌ ${escapeHtml(data.error || 'Cleanup failed.')}</span>`;
-                    return;
-                }
-
-                resultDiv.innerHTML = `
-                    <span style="color:#166534; font-weight:600;">
-                        ✅ Cleanup complete: removed ${data.deleted_logs_count} log file(s) and ${data.deleted_tickets_count} saved ticket(s) older than ${escapeHtml(cutoff)}.
-                    </span>
-                `;
-
-                if (clearTickets) {
-                    await loadSavedTickets();
-                }
-                if (clearLogs && document.getElementById('historyAccordion').open) {
-                    await loadHistory();
-                }
-            } catch (err) {
-                resultDiv.innerHTML = '<span style="color:#dc3545;">❌ Server error during cleanup.</span>';
-            } finally {
-                btn.disabled = false;
-                btn.innerText = "Delete Old Data";
-            }
-        }
-
-        // ==========================================
-        // UNIFIED AUTOCOMPLETE (BOTH ALIASES + BOARDS)
-        // ==========================================
-        function getMergedAutocompletePool() {
-            const byKey = new Map();
-
-            allSprintTickets.forEach(t => {
-                const aliases = [];
-                if (t.alias && t.alias.trim()) aliases.push(t.alias.trim());
-                byKey.set(t.key, {
-                    key: t.key,
-                    summary: t.summary || '',
-                    aliases: aliases,
-                    boards: Array.isArray(t.boards) ? t.boards : [],
-                    pinned: Boolean(t.pinned),
-                    inSprint: true,
-                    last_used: ''
-                });
-            });
-
-            allSavedTickets.forEach(t => {
-                const savedAlias = (t.alias || '').trim();
-                if (byKey.has(t.key)) {
-                    const existing = byKey.get(t.key);
-                    if (
-                        savedAlias &&
-                        !existing.aliases.some(a => a.toLowerCase() === savedAlias.toLowerCase())
-                    ) {
-                        existing.aliases.push(savedAlias);
-                    }
-                    if (!existing.summary && t.summary) existing.summary = t.summary;
-                    if (t.pinned) existing.pinned = true;
-                    existing.last_used = t.last_used || '';
-                } else {
-                    byKey.set(t.key, {
-                        key: t.key,
-                        summary: t.summary || '',
-                        aliases: savedAlias ? [savedAlias] : [],
-                        boards: [],
-                        pinned: Boolean(t.pinned),
-                        inSprint: false,
-                        last_used: t.last_used || ''
-                    });
-                }
-            });
-
-            return Array.from(byKey.values()).sort((a, b) => {
-                if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-                if (a.inSprint !== b.inSprint) return a.inSprint ? -1 : 1;
-                if (a.last_used !== b.last_used) return (b.last_used || '').localeCompare(a.last_used || '');
-                return a.key.localeCompare(b.key);
-            });
-        }
-
-        function closeAllAutocompletes() {
-            document.querySelectorAll('.ac-dropdown').forEach(d => {
-                d.style.display = 'none';
-                d.dataset.activeIndex = '-1';
-            });
-        }
-
-        function showTicketAutocomplete(inputEl) {
-            const wrapper = inputEl.closest('.ticket-wrapper');
-            const dropdown = wrapper.querySelector('.ac-dropdown');
-            const query = inputEl.value.trim().toLowerCase();
-
-            document.querySelectorAll('.ac-dropdown').forEach(d => {
-                if (d !== dropdown) d.style.display = 'none';
-            });
-
-            const pool = getMergedAutocompletePool();
-            if (!query || pool.length === 0) {
-                dropdown.style.display = 'none';
-                return;
-            }
-
-            const matches = pool.filter(t =>
-                t.key.toLowerCase().includes(query) ||
-                t.aliases.some(a => a.toLowerCase().includes(query)) ||
-                t.boards.some(b => b.toLowerCase().includes(query)) ||
-                (t.summary || '').toLowerCase().includes(query)
-            ).slice(0, 12);
-
-            if (matches.length === 0 || (matches.length === 1 && matches[0].key === inputEl.value.trim())) {
-                dropdown.style.display = 'none';
-                return;
-            }
-
-            dropdown.innerHTML = '';
-            dropdown.dataset.activeIndex = '-1';
-
-            matches.forEach((t) => {
-                const item = document.createElement('div');
-                item.className = 'ac-item';
-                item.dataset.key = t.key;
-
-                const boardBadgesHtml = (t.boards || []).map(bName => {
-                    const st = getBoardStyle(bName);
-                    return `<span class="ac-board-badge" style="background:${st.bg}; color:${st.text};" title="${escapeHtml(bName)}">${escapeHtml(bName)}</span>`;
-                }).join('');
-
-                const aliasBadgesHtml = t.aliases
-                    .map(a => `<span class="ac-alias">${escapeHtml(a)}</span>`)
-                    .join('');
-
-                item.innerHTML = `
-                    <div class="ac-top-line">
-                        <span class="ac-key">${escapeHtml(t.key)}</span>
-                        ${t.inSprint && (!t.boards || t.boards.length === 0) ? `<span class="ac-sprint-badge">Sprint</span>` : ''}
-                        ${boardBadgesHtml}
-                        ${aliasBadgesHtml}
-                    </div>
-                    <span class="ac-summary">${escapeHtml(t.summary || '')}</span>
-                `;
-
-                item.addEventListener('mousedown', (e) => {
-                    e.preventDefault();
-                    selectAutocompleteTicket(inputEl, t.key);
-                });
-
-                dropdown.appendChild(item);
-            });
-
-            dropdown.style.display = 'block';
-        }
-
-        function selectAutocompleteTicket(inputEl, ticketKey) {
-            inputEl.value = ticketKey;
-            closeAllAutocompletes();
-            saveState();
-            const row = inputEl.closest('.entry');
-            if (row) {
-                row.querySelector('.duration').focus();
-            }
-        }
-
-        function handleTicketKeydown(e, inputEl) {
-            const dropdown = inputEl.closest('.ticket-wrapper').querySelector('.ac-dropdown');
-            if (dropdown.style.display !== 'block') return;
-
-            const items = Array.from(dropdown.querySelectorAll('.ac-item'));
-            if (items.length === 0) return;
-
-            let idx = parseInt(dropdown.dataset.activeIndex || '-1', 10);
-
-            if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                idx = (idx + 1) % items.length;
-                updateActiveAcItem(dropdown, items, idx);
-            } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                idx = (idx - 1 + items.length) % items.length;
-                updateActiveAcItem(dropdown, items, idx);
-            } else if (e.key === 'Enter' || e.key === 'Tab') {
-                if (idx >= 0 && items[idx]) {
-                    e.preventDefault();
-                    selectAutocompleteTicket(inputEl, items[idx].dataset.key);
-                } else if (e.key === 'Tab') {
-                    closeAllAutocompletes();
-                }
-            } else if (e.key === 'Escape') {
-                closeAllAutocompletes();
-            }
-        }
-
-        function updateActiveAcItem(dropdown, items, idx) {
-            dropdown.dataset.activeIndex = String(idx);
-            items.forEach((el, i) => {
-                el.classList.toggle('active', i === idx);
-                if (i === idx) el.scrollIntoView({ block: 'nearest' });
-            });
-        }
-
-        // ==========================================
-        // TIME LOGGING FORM FUNCTIONS
-        // ==========================================
-        function addEntry(ticket = '', duration = '', desc = '', shouldFocus = false) {
+        function addEntry(ticket = '', duration = '', desc = '') {
             const div = document.createElement('div');
             div.className = 'entry';
             div.innerHTML = `
-                <div class="ticket-wrapper">
-                    <input type="text" autocomplete="off" placeholder="Ticket (e.g. SCRUM-42)" class="ticket" value="${escapeHtml(ticket)}"
-                        oninput="forceUppercaseInput(this); showTicketAutocomplete(this)"
-                        onfocus="showTicketAutocomplete(this)"
-                        onkeydown="handleTicketKeydown(event, this)"
-                        onblur="setTimeout(closeAllAutocompletes, 120)">
-                    <div class="ac-dropdown"></div>
-                </div>
-                <input type="text" placeholder="Duration (e.g. 1h 30m)" class="duration" value="${escapeHtml(duration)}">
-                <input type="text" placeholder="Description" class="desc" value="${escapeHtml(desc)}" size="40">
+                <input type="text" placeholder="Ticket (e.g. SCRUM-42)" class="ticket" value="${ticket}">
+                <input type="text" placeholder="Duration (e.g. 1h 30m)" class="duration" value="${duration}">
+                <input type="text" placeholder="Description" class="desc" value="${desc}" size="40">
                 <button class="delete-btn" tabindex="-1" onclick="removeEntry(this)">X</button>
             `;
             document.getElementById('entries').appendChild(div);
             saveState();
             calculateTotal();
-
-            if (shouldFocus) {
-                div.querySelector('.ticket').focus();
-            }
-        }
-
-        function useSidebarTicket(ticketKey) {
-            const rows = Array.from(document.querySelectorAll('.entry'));
-            const emptyRow = rows.find(r => !r.querySelector('.ticket').value.trim());
-            if (emptyRow) {
-                emptyRow.querySelector('.ticket').value = ticketKey;
-                emptyRow.querySelector('.duration').focus();
-                saveState();
-            } else {
-                addEntry(ticketKey, '', '', false);
-                const updatedRows = document.querySelectorAll('.entry');
-                updatedRows[updatedRows.length - 1].querySelector('.duration').focus();
-            }
         }
 
         function removeEntry(button) {
@@ -1216,8 +175,8 @@
                 duration: row.querySelector('.duration').value,
                 desc: row.querySelector('.desc').value
             }));
-            const notes = document.getElementById('dailyNotes').value;
-            const data = { date: document.getElementById('dateInput').value, entries, notes };
+            const notes = document.getElementById('dailyNotes').value; // Get notes
+            const data = { date: document.getElementById('dateInput').value, entries, notes }; // Add to object
             localStorage.setItem('jiraTimeState', JSON.stringify(data));
         }
 
@@ -1230,6 +189,7 @@
                 let hours = 0;
                 let minutes = 0;
 
+                // Match numbers followed by 'h' or 'm'
                 const hMatch = val.match(/(\d+)\s*h/);
                 const mMatch = val.match(/(\d+)\s*m/);
 
@@ -1239,8 +199,10 @@
                 totalMinutes += (hours * 60) + minutes;
             });
 
+            // Update Progress Bar
             document.getElementById('timeProgress').value = totalMinutes;
 
+            // Format text back to Xh Ym
             const displayHours = Math.floor(totalMinutes / 60);
             const displayMinutes = totalMinutes % 60;
             
@@ -1256,16 +218,17 @@
             const notes = document.getElementById('dailyNotes').value;
             const entries = Array.from(document.querySelectorAll('.entry'))
                 .map(row => ({
-                    ticket: row.querySelector('.ticket').value.trim().toUpperCase(),
-                    duration: row.querySelector('.duration').value.trim(),
-                    desc: row.querySelector('.desc').value.trim()
-                })).filter(e => e.ticket);
+                    ticket: row.querySelector('.ticket').value,
+                    duration: row.querySelector('.duration').value,
+                    desc: row.querySelector('.desc').value
+                })).filter(e => e.ticket); 
 
             if (!date || entries.length === 0) {
                 alert("Please select a date and enter at least one ticket.");
                 return;
             }
 
+            // Visual feedback while waiting for script to finish
             const submitBtn = document.querySelector('button.btn-submit');
             submitBtn.innerText = "Submitting to Jira...";
             submitBtn.disabled = true;
@@ -1279,25 +242,22 @@
                 const response = await fetch('/submit', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ date, entries, notes })
+                    body: JSON.stringify({ date, entries, notes }) // Send notes
                 });
 
                 const result = await response.json();
 
+                // Show the script output container and content
                 logContainer.style.display = 'block';
                 logBox.innerText = result.output || "No output returned.";
 
                 if (response.ok && result.status === 'success') {
                     localStorage.removeItem('jiraTimeState');
-                    document.getElementById('dateInput').valueAsDate = new Date();
+                    document.getElementById('dateInput').valueAsDate = new Date(); // Reset to today instead of empty
                     document.getElementById('entries').innerHTML = '';
                     document.getElementById('dailyNotes').value = '';
-                    addEntry('', '', '', true);
+                    addEntry(); 
                     calculateTotal();
-                    loadSavedTickets();
-                    if (document.getElementById('historyAccordion').open) {
-                        loadHistory();
-                    }
                 } else {
                     alert("There was a problem executing the script. Check logs below.");
                 }
@@ -1308,324 +268,7 @@
                 submitBtn.disabled = false;
             }
         }
-
-        // ==========================================
-        // SIDEBAR TABS, BOARD CHIPS & TICKET LISTS
-        // ==========================================
-        function switchSidebarTab(tabName) {
-            activeSidebarTab = tabName;
-            localStorage.setItem('jiraSidebarTab', tabName);
-            updateSidebarHeaderUI();
-            renderBoardFilterBar();
-            renderActiveTabTickets();
-        }
-
-        function setBoardFilter(boardName) {
-            activeBoardFilter = boardName;
-            localStorage.setItem('jiraActiveBoardFilter', boardName);
-            renderBoardFilterBar();
-            renderActiveTabTickets();
-        }
-
-        function getAvailableSprintBoards() {
-            const set = new Set(configuredBoards);
-            allSprintTickets.forEach(t => {
-                (t.boards || []).forEach(b => set.add(b));
-            });
-            return Array.from(set);
-        }
-
-        function renderBoardFilterBar() {
-            const bar = document.getElementById('boardFilterBar');
-            if (activeSidebarTab !== 'sprint') {
-                bar.style.display = 'none';
-                return;
-            }
-
-            const boardsList = getAvailableSprintBoards();
-            if (boardsList.length === 0) {
-                bar.style.display = 'none';
-                return;
-            }
-
-            if (activeBoardFilter !== 'ALL' && !boardsList.includes(activeBoardFilter)) {
-                activeBoardFilter = 'ALL';
-                localStorage.setItem('jiraActiveBoardFilter', 'ALL');
-            }
-
-            bar.style.display = 'flex';
-            bar.innerHTML = '';
-
-            const allChip = document.createElement('button');
-            allChip.type = 'button';
-            allChip.className = 'board-chip' + (activeBoardFilter === 'ALL' ? ' active' : '');
-            allChip.title = 'Show tickets from all boards';
-            allChip.innerHTML = `
-                <span class="board-chip-label">All</span>
-                <span class="board-chip-count">(${allSprintTickets.length})</span>
-            `;
-            allChip.onclick = () => setBoardFilter('ALL');
-            bar.appendChild(allChip);
-
-            boardsList.forEach(boardName => {
-                const count = allSprintTickets.filter(t => (t.boards || []).includes(boardName)).length;
-                const st = getBoardStyle(boardName);
-                const chip = document.createElement('button');
-                chip.type = 'button';
-                chip.className = 'board-chip' + (activeBoardFilter === boardName ? ' active' : '');
-                chip.title = boardName;
-                chip.innerHTML = `
-                    <span class="board-chip-dot" style="background:${st.border};"></span>
-                    <span class="board-chip-label">${escapeHtml(boardName)}</span>
-                    <span class="board-chip-count">(${count})</span>
-                `;
-                chip.onclick = () => setBoardFilter(boardName);
-                bar.appendChild(chip);
-            });
-        }
-
-        function updateSidebarHeaderUI() {
-            const isSprint = activeSidebarTab === 'sprint';
-            document.getElementById('tabBtnSprint').classList.toggle('active', isSprint);
-            document.getElementById('tabBtnSaved').classList.toggle('active', !isSprint);
-            document.getElementById('manualAddBar').style.display = isSprint ? 'none' : 'flex';
-
-            const actionBtn = document.getElementById('btnHeaderAction');
-            if (isSprint) {
-                actionBtn.innerText = '↻ Sync Sprint';
-                actionBtn.title = 'Fetch currently open sprint tickets per board from Jira and overwrite sprint_tickets.json';
-                actionBtn.className = 'btn-sync-action';
-            } else {
-                actionBtn.innerText = '↻ Refresh';
-                actionBtn.title = 'Reload known_tickets.json from server';
-                actionBtn.className = 'btn-mini';
-            }
-        }
-
-        function handleHeaderAction() {
-            if (activeSidebarTab === 'sprint') {
-                syncSprintFromJira();
-            } else {
-                loadSavedTickets();
-            }
-        }
-
-        async function loadSprintTickets() {
-            try {
-                const response = await fetch('/sprint-tickets');
-                if (!response.ok) return;
-                const payload = await response.json();
-
-                if (Array.isArray(payload)) {
-                    allSprintTickets = payload;
-                    configuredBoards = [];
-                } else {
-                    allSprintTickets = payload.tickets || [];
-                    configuredBoards = payload.boards || [];
-                }
-
-                document.getElementById('sprintTicketsCount').innerText = allSprintTickets.length;
-                renderBoardFilterBar();
-                if (activeSidebarTab === 'sprint') {
-                    renderActiveTabTickets();
-                }
-            } catch (err) {
-                if (activeSidebarTab === 'sprint') {
-                    document.getElementById('sidebarTicketsList').innerHTML = '<p style="color:red;">Failed to load sprint tickets.</p>';
-                }
-            }
-        }
-
-        async function syncSprintFromJira() {
-            const actionBtn = document.getElementById('btnHeaderAction');
-            actionBtn.disabled = true;
-            actionBtn.innerText = 'Syncing...';
-
-            try {
-                const resp = await fetch('/sprint-tickets/sync', { method: 'POST' });
-                const data = await resp.json();
-                if (!resp.ok) {
-                    alert(data.error || 'Failed to sync open sprint from Jira.');
-                } else {
-                    await loadSprintTickets();
-                }
-            } catch (err) {
-                alert('Server error while syncing sprint.');
-            } finally {
-                actionBtn.disabled = false;
-                updateSidebarHeaderUI();
-            }
-        }
-
-        async function loadSavedTickets() {
-            try {
-                const response = await fetch('/tickets');
-                if (!response.ok) return;
-                allSavedTickets = await response.json();
-                document.getElementById('savedTicketsCount').innerText = allSavedTickets.length;
-                if (activeSidebarTab === 'saved') {
-                    renderActiveTabTickets();
-                }
-            } catch (err) {
-                if (activeSidebarTab === 'saved') {
-                    document.getElementById('sidebarTicketsList').innerHTML = '<p style="color:red;">Failed to load saved tickets.</p>';
-                }
-            }
-        }
-
-        function renderActiveTabTickets() {
-            const isSprint = activeSidebarTab === 'sprint';
-            const sourceList = isSprint ? allSprintTickets : allSavedTickets;
-            const query = document.getElementById('ticketSearchInput').value.trim().toLowerCase();
-            const container = document.getElementById('sidebarTicketsList');
-
-            const filtered = sourceList.filter(t => {
-                if (isSprint && activeBoardFilter !== 'ALL') {
-                    if (!(t.boards || []).includes(activeBoardFilter)) {
-                        return false;
-                    }
-                }
-                if (!query) return true;
-                return (
-                    t.key.toLowerCase().includes(query) ||
-                    (t.alias || '').toLowerCase().includes(query) ||
-                    (t.summary || '').toLowerCase().includes(query) ||
-                    (isSprint && (t.boards || []).some(b => b.toLowerCase().includes(query)))
-                );
-            });
-
-            if (filtered.length === 0) {
-                if (isSprint && sourceList.length === 0) {
-                    container.innerHTML = '<i style="color: #666; font-size: 0.88em;">No sprint tickets cached yet. Click "↻ Sync Sprint" above to pull open sprint issues from Jira.</i>';
-                } else {
-                    container.innerHTML = '<i style="color: #666; font-size: 0.88em;">No matching tickets found.</i>';
-                }
-                return;
-            }
-
-            const targetScope = isSprint ? 'sprint' : 'saved';
-            container.innerHTML = '';
-
-            filtered.forEach(t => {
-                const card = document.createElement('div');
-                card.className = 'ticket-card'
-                    + (isSprint ? ' sprint-card' : '')
-                    + (t.pinned ? ' pinned' : '');
-
-                const ticketBoards = Array.isArray(t.boards) ? t.boards : [];
-                if (isSprint && !t.pinned && ticketBoards.length > 0) {
-                    card.style.borderLeftColor = getBoardStyle(ticketBoards[0]).border;
-                }
-
-                const boardsRowHtml = (isSprint && ticketBoards.length > 0)
-                    ? `<div class="ticket-boards-row">${ticketBoards.map(bName => {
-                        const st = getBoardStyle(bName);
-                        return `<span class="ticket-board-pill" style="background:${st.bg}; color:${st.text};" title="${escapeHtml(bName)}">${escapeHtml(bName)}</span>`;
-                    }).join('')}</div>`
-                    : '';
-
-                const createdMetaHtml = (!isSprint && t.created_at)
-                    ? `<span class="ticket-created-meta" title="Added to Saved Tickets">Added: ${escapeHtml(t.created_at)}</span>`
-                    : '';
-
-                card.innerHTML = `
-                    <div class="ticket-card-top">
-                        <div>
-                            <a href="${escapeHtml(t.url)}" target="_blank" rel="noopener noreferrer" class="ticket-key-link">${escapeHtml(t.key)}</a>
-                            ${createdMetaHtml}
-                        </div>
-                        <div class="ticket-actions">
-                            <button class="btn-mini" onclick="useSidebarTicket('${escapeHtml(t.key)}')" title="Insert into form">+ Use</button>
-                            <button class="btn-mini ${t.pinned ? 'pin-active' : ''}" onclick="togglePinTicket('${targetScope}', '${escapeHtml(t.key)}', ${!t.pinned})" title="${t.pinned ? 'Unpin' : 'Pin to top'}">📌</button>
-                            ${!isSprint ? `<button class="btn-mini btn-del" onclick="deleteTicket('${targetScope}', '${escapeHtml(t.key)}')" title="Delete ticket">X</button>` : ''}
-                        </div>
-                    </div>
-                    ${boardsRowHtml}
-                    <div class="ticket-summary-text">${escapeHtml(t.summary || '(No summary)')}</div>
-                    <input type="text" class="ticket-alias-input" placeholder="${isSprint ? 'Add sprint alias...' : 'Add saved alias...'}" 
-                        value="${escapeHtml(t.alias)}" 
-                        onchange="saveTicketAlias('${targetScope}', '${escapeHtml(t.key)}', this.value)"
-                        onkeydown="if(event.key==='Enter'){this.blur();}">
-                `;
-                container.appendChild(card);
-            });
-        }
-
-        async function addTicketManually() {
-            const keyInput = document.getElementById('manualTicketKey');
-            const aliasInput = document.getElementById('manualTicketAlias');
-            const btn = document.getElementById('btnManualAdd');
-            const key = keyInput.value.trim().toUpperCase();
-            const alias = aliasInput.value.trim();
-
-            if (!key) return;
-
-            btn.disabled = true;
-            btn.innerText = "Fetching...";
-            try {
-                const resp = await fetch('/tickets', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ key, alias })
-                });
-                const data = await resp.json();
-                if (!resp.ok) {
-                    alert(data.error || "Could not fetch ticket.");
-                } else {
-                    keyInput.value = '';
-                    aliasInput.value = '';
-                    await loadSavedTickets();
-                }
-            } catch (err) {
-                alert("Error contacting server.");
-            } finally {
-                btn.disabled = false;
-                btn.innerText = "+ Fetch";
-            }
-        }
-
-        async function togglePinTicket(scope, key, pinnedState) {
-            const base = scope === 'sprint' ? '/sprint-tickets' : '/tickets';
-            await fetch(`${base}/${encodeURIComponent(key)}`, {
-                method: 'PATCH',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ pinned: pinnedState })
-            });
-            if (scope === 'sprint') {
-                loadSprintTickets();
-            } else {
-                loadSavedTickets();
-            }
-        }
-
-        async function saveTicketAlias(scope, key, aliasValue) {
-            const base = scope === 'sprint' ? '/sprint-tickets' : '/tickets';
-            await fetch(`${base}/${encodeURIComponent(key)}`, {
-                method: 'PATCH',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ alias: aliasValue })
-            });
-            if (scope === 'sprint') {
-                loadSprintTickets();
-            } else {
-                loadSavedTickets();
-            }
-        }
-
-        async function deleteTicket(scope, key) {
-            if (!confirm(`Remove ${key}?`)) return;
-            const base = scope === 'sprint' ? '/sprint-tickets' : '/tickets';
-            await fetch(`${base}/${encodeURIComponent(key)}`, { method: 'DELETE' });
-            if (scope === 'sprint') {
-                loadSprintTickets();
-            } else {
-                loadSavedTickets();
-            }
-        }
-
-        // ==========================================
-        // PREVIOUS LOGS HISTORY
-        // ==========================================
+        
         document.getElementById('historyAccordion').addEventListener('toggle', function(e) {
             if (e.target.open) {
                 loadHistory();
@@ -1647,7 +290,7 @@
                 }
 
                 resultsContainer.innerHTML = '';
-                logs.forEach((log) => {
+                logs.forEach((log, index) => {
                     const logDetails = document.createElement('details');
                     
                     logDetails.style.background = '#f4f5f7';
@@ -1660,15 +303,16 @@
                         logDetails.open = true;
                     }
 
+                    // Extract the day of the week from the date
                     const [year, month, day] = log.date.split('-');
                     const dateObj = new Date(year, month - 1, day);
                     const dayName = dateObj.toLocaleDateString(undefined, { weekday: 'long' });
 
                     logDetails.innerHTML = `
                         <summary style="cursor: pointer; font-weight: bold; color: #333; outline: none; user-select: none;">
-                            ${escapeHtml(log.date)} - ${escapeHtml(dayName)} <span style="color: #666; font-weight: normal; font-size: 0.9em; margin-left: 5px;">(${escapeHtml(log.total)})</span>
+                            ${log.date} - ${dayName} <span style="color: #666; font-weight: normal; font-size: 0.9em; margin-left: 5px;">(${log.total})</span>
                         </summary>
-                        <pre style="margin: 15px 0 0 0; white-space: pre-wrap; font-family: monospace; color: #444; border-top: 1px solid #ddd; padding-top: 10px;">${escapeHtml(log.content)}</pre>
+                        <pre style="margin: 15px 0 0 0; white-space: pre-wrap; font-family: monospace; color: #444; border-top: 1px solid #ddd; padding-top: 10px;">${log.content}</pre>
                     `;
                     resultsContainer.appendChild(logDetails);
                 });
