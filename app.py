@@ -19,6 +19,48 @@ ENV_FILE = '/app/.jira-env'
 KNOWN_TICKETS_PATH = os.path.join(DATA_DIR, 'known_tickets.json')
 SPRINT_TICKETS_PATH = os.path.join(DATA_DIR, 'sprint_tickets.json')
 
+# ==========================================
+# SPRINT SYNC EXCLUSION RULES (EDITABLE)
+# ==========================================
+# Regex patterns matched against issue keys (case-insensitive)
+EXCLUDED_SPRINT_KEY_PATTERNS = [
+    r'^INC-.+',
+]
+
+# Issue type names to exclude (case-insensitive match against fields.issuetype.name)
+EXCLUDED_SPRINT_ISSUE_TYPES = [
+    'Sub-task',
+    'Subtask',
+    'Testcase',
+    'Test Case',
+    'Test',
+]
+
+# When True, excludes any issue where fields.issuetype.subtask is True (and via JQL subtaskIssueTypes())
+EXCLUDE_ALL_SUBTASKS = True
+
+
+def is_sprint_issue_excluded(issue):
+    key = str(issue.get('key', '')).strip().upper()
+    if not key:
+        return True
+
+    for pattern in EXCLUDED_SPRINT_KEY_PATTERNS:
+        if re.match(pattern, key, re.IGNORECASE):
+            return True
+
+    fields = issue.get('fields') or {}
+    issuetype = fields.get('issuetype') or {}
+
+    if EXCLUDE_ALL_SUBTASKS and bool(issuetype.get('subtask', False)):
+        return True
+
+    type_name = str(issuetype.get('name', '')).strip().lower()
+    if type_name and type_name in {t.strip().lower() for t in EXCLUDED_SPRINT_ISSUE_TYPES}:
+        return True
+
+    return False
+
 
 def load_json_file(path):
     if os.path.isfile(path):
@@ -223,11 +265,18 @@ def sync_sprint_tickets():
 
     def fetch_board_issues(board_name):
         safe_board = board_name.replace('"', '\\"')
-        jql = f'filter = "{safe_board}" AND sprint in openSprints()'
+        jql_clauses = [
+            f'filter = "{safe_board}"',
+            'sprint in openSprints()',
+        ]
+        if EXCLUDE_ALL_SUBTASKS:
+            jql_clauses.append('issuetype NOT IN subtaskIssueTypes()')
+
+        jql = ' AND '.join(jql_clauses)
         encoded_jql = urllib.parse.quote(jql, safe='')
         search_url = (
             f"{jira_domain}/rest/api/3/search/jql"
-            f"?maxResults=200&fields=summary&jql={encoded_jql}"
+            f"?maxResults=200&fields=summary,issuetype&jql={encoded_jql}"
         )
         req = urllib.request.Request(search_url, headers=headers, method='GET')
         with urllib.request.urlopen(req) as resp:
@@ -263,11 +312,12 @@ def sync_sprint_tickets():
     for board_name in boards:
         issues = board_results.get(board_name, [])
         for issue in issues:
-            key = str(issue.get('key', '')).strip().upper()
-            if not key:
+            if is_sprint_issue_excluded(issue):
                 continue
 
+            key = str(issue.get('key', '')).strip().upper()
             summary = (issue.get('fields') or {}).get('summary', '')
+
             if key not in new_sprint:
                 prev_entry = old_sprint.get(key, {})
                 new_sprint[key] = {
@@ -465,9 +515,6 @@ def time_summary():
         else:
             missing_dates.append(d_str)
 
-    # Check if all dates (or all weekdays while weekends have no missing weekdays) exist locally.
-    # To avoid silent misses if someone logged weekend work in Jira, we query Jira whenever ANY
-    # requested date has no local .md file; if EVERY date in [from, to] exists locally, zero API calls!
     jira_minutes_by_date = {}
     used_jira = False
 
@@ -481,7 +528,6 @@ def time_summary():
 
         jira_email = env_vars.get('JIRA_EMAIL', '').strip().lower()
 
-        # 1. Identify currentUser accountId so we never sum teammates' worklogs on shared tickets
         current_account_id = None
         try:
             myself_req = urllib.request.Request(
@@ -498,7 +544,6 @@ def time_summary():
         except URLError as e:
             return jsonify({"error": f"Network error contacting Jira: {e.reason}"}), 502
 
-        # 2. Query Jira for issues where currentUser logged work inside the missing span
         query_from = min(missing_dates)
         query_to = max(missing_dates)
         jql = (
@@ -561,7 +606,6 @@ def time_summary():
             worklogs = wl_container.get('worklogs') or []
             total_wls = wl_container.get('total', len(worklogs))
 
-            # Jira search truncates embedded worklogs at 20 per issue; fetch full list if truncated
             if issue_key and total_wls > len(worklogs):
                 try:
                     worklogs = fetch_full_issue_worklogs(issue_key)
@@ -582,9 +626,8 @@ def time_summary():
                 started_str = wl.get('started') or ''
                 if len(started_str) < 10:
                     continue
-                wl_date = started_str[:10]  # YYYY-MM-DD in author's logged offset
+                wl_date = started_str[:10]
 
-                # Only fill dates that were NOT already counted locally
                 if wl_date in missing_set:
                     secs = int(wl.get('timeSpentSeconds') or 0)
                     jira_seconds_by_date[wl_date] = jira_seconds_by_date.get(wl_date, 0) + secs
@@ -592,7 +635,6 @@ def time_summary():
         for d_str, secs in jira_seconds_by_date.items():
             jira_minutes_by_date[d_str] = round(secs / 60)
 
-    # Assemble combined summary & per-day breakdown
     local_total_minutes = sum(local_minutes_by_date.values())
     jira_total_minutes = sum(jira_minutes_by_date.values())
     grand_total_minutes = local_total_minutes + jira_total_minutes
@@ -660,7 +702,6 @@ def cleanup_old_data():
     deleted_logs = []
     deleted_tickets = []
 
-    # 1. Delete local markdown logs strictly older than cutoff_date
     if clear_logs:
         previous_logs_dir = os.path.join(DATA_DIR, 'previous_logs')
         if os.path.isdir(previous_logs_dir):
@@ -675,7 +716,6 @@ def cleanup_old_data():
                     except Exception:
                         pass
 
-    # 2. Delete saved tickets whose created_at (fallback: last_used) is strictly older than cutoff_date
     if clear_tickets:
         known_tickets = load_known_tickets()
         keys_to_remove = []
