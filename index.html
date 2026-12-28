@@ -79,7 +79,7 @@
         .duration { width: 115px; }
         .desc { flex: 1; min-width: 200px; }
 
-        /* Custom Autocomplete Dropdown */
+        /* Custom Autocomplete / Tooltip Dropdown */
         .ac-dropdown {
             position: absolute;
             top: calc(100% + 2px);
@@ -103,6 +103,12 @@
         .ac-item:last-child { border-bottom: none; }
         .ac-item:hover, .ac-item.active {
             background-color: #e9f2ff;
+        }
+        .ac-empty {
+            padding: 8px 10px;
+            color: #6c757d;
+            font-size: 0.82em;
+            font-style: italic;
         }
         .ac-top-line {
             display: flex;
@@ -146,9 +152,8 @@
             display: block;
             color: #555;
             font-size: 0.8em;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            white-space: normal;
+            word-break: break-word;
             margin-top: 2px;
         }
 
@@ -589,7 +594,7 @@
 
             <!-- Manual Ticket Fetch (Saved tab only) -->
             <div id="manualAddBar" class="manual-add-bar" style="display: none;">
-                <input type="text" id="manualTicketKey" placeholder="Ticket (SCRUM-42)" oninput="forceUppercaseInput(this)">
+                <input type="text" id="manualTicketKey" placeholder="Ticket (SCRUM-42)" oninput="forceUppercaseInput(this)" onpaste="handleTicketPaste(event, this, false)">
                 <input type="text" id="manualTicketAlias" placeholder="Alias (optional)">
                 <button id="btnManualAdd" onclick="addTicketManually()">+ Fetch</button>
             </div>
@@ -608,7 +613,7 @@
                 <summary style="cursor: pointer; font-weight: bold; color: #856404; margin-bottom: 5px; user-select: none;">
                     📝 General Scratchpad
                 </summary>
-                <textarea id="stickyNotes" placeholder="Whatever you want to write (This stays saved in your browser...)" 
+                <textarea id="stickyNotes" placeholder="Current tickets, who is doing what, etc. (This stays saved in your browser...)" 
                 style="width: 100%; height: 100px; padding: 10px; background-color: #fff9c4; border: 1px solid #fbc02d; border-radius: 4px; font-family: sans-serif; resize: vertical; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); display: block;"></textarea>
             </details>
 
@@ -742,6 +747,11 @@
             return `${year}-${month}-${day}`;
         }
 
+        function setTodayDate() {
+            document.getElementById('dateInput').value = toIsoDateString(new Date());
+            saveState();
+        }
+
         function forceUppercaseInput(inputEl) {
             const start = inputEl.selectionStart;
             const end = inputEl.selectionEnd;
@@ -749,6 +759,27 @@
             if (inputEl.value !== upper) {
                 inputEl.value = upper;
                 inputEl.setSelectionRange(start, end);
+            }
+        }
+
+        // Strip all whitespace on paste and keep autocomplete tooltip visible
+        function handleTicketPaste(e, inputEl, triggerAutocomplete = true) {
+            e.preventDefault();
+            const rawPaste = (e.clipboardData || window.clipboardData).getData('text') || '';
+            const cleaned = rawPaste.replace(/\s+/g, '').toUpperCase();
+
+            const start = inputEl.selectionStart ?? inputEl.value.length;
+            const end = inputEl.selectionEnd ?? inputEl.value.length;
+            const currentVal = inputEl.value;
+
+            inputEl.value = (currentVal.slice(0, start) + cleaned + currentVal.slice(end)).replace(/\s+/g, '').toUpperCase();
+            const newCursorPos = Math.min(start + cleaned.length, inputEl.value.length);
+            inputEl.setSelectionRange(newCursorPos, newCursorPos);
+
+            if (triggerAutocomplete) {
+                saveState();
+                calculateTotal();
+                showTicketAutocomplete(inputEl);
             }
         }
 
@@ -795,26 +826,24 @@
                 }
             });
 
-            document.addEventListener('click', (e) => {
-                if (!e.target.closest('.ticket-wrapper')) {
-                    closeAllAutocompletes();
-                }
-            });
-
             calculateTotal();
 
             if (!document.getElementById('dateInput').value) {
-                document.getElementById('dateInput').valueAsDate = new Date();
+                document.getElementById('dateInput').value = toIsoDateString(new Date());
             }
 
-            // Initialize default dates for Range Summary (current month) & Cleanup (30 days ago)
             setRangePreset('month', false);
             const thirtyDaysAgo = new Date();
             thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
             document.getElementById('cleanupCutoffDate').value = toIsoDateString(thirtyDaysAgo);
 
             updateSidebarHeaderUI();
-            Promise.all([loadSprintTickets(), loadSavedTickets()]);
+            Promise.all([loadSprintTickets(), loadSavedTickets()]).then(() => {
+                // If the user already focused a ticket field while tickets were loading, refresh its tooltip
+                if (document.activeElement && document.activeElement.classList.contains('ticket')) {
+                    showTicketAutocomplete(document.activeElement);
+                }
+            });
         };
 
         // ==========================================
@@ -993,7 +1022,7 @@
         }
 
         // ==========================================
-        // UNIFIED AUTOCOMPLETE (BOTH ALIASES + BOARDS)
+        // UNIFIED AUTOCOMPLETE / PERSISTENT TOOLTIP
         // ==========================================
         function getMergedAutocompletePool() {
             const byKey = new Map();
@@ -1046,11 +1075,23 @@
             });
         }
 
-        function closeAllAutocompletes() {
-            document.querySelectorAll('.ac-dropdown').forEach(d => {
-                d.style.display = 'none';
-                d.dataset.activeIndex = '-1';
-            });
+        function closeTicketAutocomplete(inputEl) {
+            const wrapper = inputEl.closest('.ticket-wrapper');
+            if (!wrapper) return;
+            const dropdown = wrapper.querySelector('.ac-dropdown');
+            if (dropdown) {
+                dropdown.style.display = 'none';
+                dropdown.dataset.activeIndex = '-1';
+            }
+        }
+
+        function handleTicketBlur(inputEl) {
+            // Defer briefly so mousedown on dropdown items fires first, and stay open if focus remains on this input
+            setTimeout(() => {
+                if (document.activeElement !== inputEl) {
+                    closeTicketAutocomplete(inputEl);
+                }
+            }, 120);
         }
 
         function showTicketAutocomplete(inputEl) {
@@ -1058,16 +1099,22 @@
             const dropdown = wrapper.querySelector('.ac-dropdown');
             const query = inputEl.value.trim().toLowerCase();
 
+            // Close dropdowns belonging to any other row
             document.querySelectorAll('.ac-dropdown').forEach(d => {
-                if (d !== dropdown) d.style.display = 'none';
+                if (d !== dropdown) {
+                    d.style.display = 'none';
+                    d.dataset.activeIndex = '-1';
+                }
             });
 
-            const pool = getMergedAutocompletePool();
-            if (!query || pool.length === 0) {
+            // Hide only when the input box itself is completely empty
+            if (!query) {
                 dropdown.style.display = 'none';
+                dropdown.dataset.activeIndex = '-1';
                 return;
             }
 
+            const pool = getMergedAutocompletePool();
             const matches = pool.filter(t =>
                 t.key.toLowerCase().includes(query) ||
                 t.aliases.some(a => a.toLowerCase().includes(query)) ||
@@ -1075,14 +1122,16 @@
                 (t.summary || '').toLowerCase().includes(query)
             ).slice(0, 12);
 
-            if (matches.length === 0 || (matches.length === 1 && matches[0].key === inputEl.value.trim())) {
-                dropdown.style.display = 'none';
-                return;
-            }
-
             dropdown.innerHTML = '';
             dropdown.dataset.activeIndex = '-1';
 
+            if (matches.length === 0) {
+                dropdown.innerHTML = `<div class="ac-empty">No saved or sprint ticket matches "${escapeHtml(inputEl.value.trim())}"</div>`;
+                dropdown.style.display = 'block';
+                return;
+            }
+
+            // Always show matching items—even on an exact single match—so the dropdown acts as a live tooltip
             matches.forEach((t) => {
                 const item = document.createElement('div');
                 item.className = 'ac-item';
@@ -1104,7 +1153,7 @@
                         ${boardBadgesHtml}
                         ${aliasBadgesHtml}
                     </div>
-                    <span class="ac-summary">${escapeHtml(t.summary || '')}</span>
+                    <span class="ac-summary">${escapeHtml(t.summary || '(No summary)')}</span>
                 `;
 
                 item.addEventListener('mousedown', (e) => {
@@ -1120,7 +1169,7 @@
 
         function selectAutocompleteTicket(inputEl, ticketKey) {
             inputEl.value = ticketKey;
-            closeAllAutocompletes();
+            closeTicketAutocomplete(inputEl);
             saveState();
             const row = inputEl.closest('.entry');
             if (row) {
@@ -1149,11 +1198,7 @@
                 if (idx >= 0 && items[idx]) {
                     e.preventDefault();
                     selectAutocompleteTicket(inputEl, items[idx].dataset.key);
-                } else if (e.key === 'Tab') {
-                    closeAllAutocompletes();
                 }
-            } else if (e.key === 'Escape') {
-                closeAllAutocompletes();
             }
         }
 
@@ -1169,15 +1214,17 @@
         // TIME LOGGING FORM FUNCTIONS
         // ==========================================
         function addEntry(ticket = '', duration = '', desc = '', shouldFocus = false) {
+            const cleanedTicket = String(ticket || '').replace(/\s+/g, '').toUpperCase();
             const div = document.createElement('div');
             div.className = 'entry';
             div.innerHTML = `
                 <div class="ticket-wrapper">
-                    <input type="text" autocomplete="off" placeholder="Ticket (e.g. SCRUM-42)" class="ticket" value="${escapeHtml(ticket)}"
-                        oninput="forceUppercaseInput(this); showTicketAutocomplete(this)"
+                    <input type="text" autocomplete="off" placeholder="Ticket (e.g. SCRUM-42)" class="ticket" value="${escapeHtml(cleanedTicket)}"
+                        oninput="this.value = this.value.replace(/\\s+/g, ''); forceUppercaseInput(this); showTicketAutocomplete(this)"
+                        onpaste="handleTicketPaste(event, this, true)"
                         onfocus="showTicketAutocomplete(this)"
                         onkeydown="handleTicketKeydown(event, this)"
-                        onblur="setTimeout(closeAllAutocompletes, 120)">
+                        onblur="handleTicketBlur(this)">
                     <div class="ac-dropdown"></div>
                 </div>
                 <input type="text" placeholder="Duration (e.g. 1h 30m)" class="duration" value="${escapeHtml(duration)}">
@@ -1259,7 +1306,7 @@
             const notes = document.getElementById('dailyNotes').value;
             const entries = Array.from(document.querySelectorAll('.entry'))
                 .map(row => ({
-                    ticket: row.querySelector('.ticket').value.trim().toUpperCase(),
+                    ticket: row.querySelector('.ticket').value.replace(/\s+/g, '').toUpperCase(),
                     duration: row.querySelector('.duration').value.trim(),
                     desc: row.querySelector('.desc').value.trim()
                 })).filter(e => e.ticket);
@@ -1292,7 +1339,7 @@
 
                 if (response.ok && result.status === 'success') {
                     localStorage.removeItem('jiraTimeState');
-                    document.getElementById('dateInput').valueAsDate = new Date();
+                    document.getElementById('dateInput').value = toIsoDateString(new Date());
                     document.getElementById('entries').innerHTML = '';
                     document.getElementById('dailyNotes').value = '';
                     addEntry('', '', '', true);
@@ -1558,7 +1605,7 @@
             const keyInput = document.getElementById('manualTicketKey');
             const aliasInput = document.getElementById('manualTicketAlias');
             const btn = document.getElementById('btnManualAdd');
-            const key = keyInput.value.trim().toUpperCase();
+            const key = keyInput.value.replace(/\s+/g, '').toUpperCase();
             const alias = aliasInput.value.trim();
 
             if (!key) return;
@@ -1678,11 +1725,6 @@
             } catch (err) {
                 resultsContainer.innerHTML = '<p style="color: red;">Error loading history.</p>';
             }
-        }
-
-        function setTodayDate() {
-            document.getElementById('dateInput').value = toIsoDateString(new Date());
-            saveState();
         }
     </script>
 </body>
